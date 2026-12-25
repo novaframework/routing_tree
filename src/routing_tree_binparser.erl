@@ -1,8 +1,24 @@
 -module(routing_tree_binparser).
+-moduledoc "Splits a route path into the typed segments that `routing_tree` stores.".
 -export([
          parse/1
         ]).
 
+-doc """
+Split a route path into segments.
+
+Plain segments become `{segment, Name}`, `:name` becomes `{binding, Name}`
+and a final `[...]` becomes `{wildcard, '...'}`. A path ending in `/`
+(including `/` itself) yields a trailing `{segment, <<>>}`. Text after `?`
+is returned as `{query, [{Key, Value}]}` and must be `key=value` pairs
+joined by `&`.
+
+Throws `{bad_routingfile, wildcard_not_last_in_path}` if `[...]` is
+followed by more of the path. A query part without `=` raises a
+`function_clause` error.
+""".
+-spec parse(binary()) ->
+          [{segment | binding, binary()} | {wildcard, '...'} | {query, list()}].
 parse(Segment) ->
     parse(Segment, <<>>, segment).
 

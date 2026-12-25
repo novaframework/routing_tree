@@ -1,9 +1,5 @@
-%%%-------------------------------------------------------------------
-%% @doc routing_tree top level supervisor.
-%% @end
-%%%-------------------------------------------------------------------
-
 -module(routing_tree_sup).
+-moduledoc "Top level supervisor of the application. It has no children.".
 
 -behaviour(supervisor).
 
@@ -13,6 +9,7 @@
 
 -define(SERVER, ?MODULE).
 
+-doc false.
 start_link() ->
     supervisor:start_link({local, ?SERVER}, ?MODULE, []).
 
@@ -25,6 +22,7 @@ start_link() ->
 %%                  shutdown => shutdown(), % optional
 %%                  type => worker(),       % optional
 %%                  modules => modules()}   % optional
+-doc false.
 init([]) ->
     SupFlags = #{strategy => one_for_all,
                  intensity => 0,

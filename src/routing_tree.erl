@@ -1,4 +1,14 @@
 -module(routing_tree).
+-moduledoc """
+A prefix tree for HTTP routes, keyed by host, path segment and comparator.
+
+Paths are split on `/`. A segment written `:name` is a binding and matches
+any single segment; a final `[...]` is a wildcard that matches the rest of
+the path. Each path can hold several values told apart by a comparator,
+usually the HTTP method; the comparator `'_'` matches any comparator that
+has no value of its own. Integer paths are stored as-is, for status code
+routes.
+""".
 -export([
          new/0,
          new/1,
@@ -13,14 +23,36 @@
 %% API
 %%========================================
 
+-doc "Create an empty tree in non-strict mode.".
 -spec new() -> #host_tree{}.
 new() ->
     #host_tree{}.
 
+-doc """
+Create an empty tree.
+
+Only `use_strict` is read from `Options` (default `false`). In strict mode
+`insert/5` throws on routes that conflict with, or duplicate, an existing
+route.
+""".
 -spec new(Options :: options()) -> #host_tree{}.
 new(Options) ->
     #host_tree{options = #{use_strict => maps:get(use_strict, Options, false)}}.
 
+-doc """
+Find the value stored for `Host`, `Path` and `Comparator`.
+
+The host is matched exactly, falling back to routes inserted under `'_'`.
+`Path` is a request path binary (anything from `?` or `#` on is ignored), a
+list of already split segment binaries, or an integer status code.
+
+Returns `{ok, Bindings, Value}`, where `Bindings` maps each binding name to
+the matched segment. A match on a wildcard route through a binary path
+returns `{ok, Bindings, Value, PathInfo}` with the segments the wildcard
+covered. Returns `{error, not_found}` if no route matches the host or path,
+and `{error, comparator_not_found, Allowed}` with the comparators that do
+exist if the path matches but the comparator does not.
+""".
 -spec lookup(Host :: binary() | '_', Path :: list() | integer() | binary(), Comparator :: any(), #host_tree{}) -> {ok, Bindings :: map(), Value :: any()} |
                                                                                                        {ok, Bindings :: map(), Value :: any(), PathInfo :: [binary()]} |
                                                                                                        {error, Reason :: term()} | {error, comparator_not_found, AllowedMethods :: [binary()]}.
@@ -136,6 +168,21 @@ lookup_segment_and_find_comparator(Node, Bindings, Tree, Comparator) ->
     end.
 
 
+-doc """
+Add `Value` under `Host`, `Path` and `Comparator` and return the new tree.
+
+`Path` is a string or binary such as `"/users/:id"` or `"/static/[...]"`, or
+an integer status code. A status code is stored with the comparator `'_'`
+whatever `Comparator` is given, and an existing entry for the same code is
+kept unchanged. Re-inserting an existing path and comparator keeps the old
+value in non-strict mode.
+
+Throws `{bad_routingfile, wildcard_not_last_in_path}` if `[...]` is not the
+last segment and `{error, badly_formed_route}` if the path cannot be
+parsed. In strict mode it also throws `{non_deterministic_paths, ...}` when
+the route clashes with a binding or wildcard at the same level, and
+`{duplicated_paths, ...}` when the path and comparator already exist.
+""".
 -spec insert(Host :: any(), Path :: string() | binary() | integer(), Comparator :: any(), Value :: any(), HT :: #host_tree{}) -> #host_tree{}.
 insert(Host, Path, Comparator, Value, HT) when is_list(Path) ->
     insert(Host, erlang:list_to_binary(Path), Comparator, Value, HT);
