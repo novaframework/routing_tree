@@ -1,11 +1,11 @@
 %% Method, Module, Function-record
 -doc """
-Tree options. Only `use_strict` is read by `routing_tree:new/1`; it
-defaults to `false`.
+Tree options. Both keys are optional. Only `use_strict` is read by
+`routing_tree:new/1`; it defaults to `false`.
 """.
 -type options() :: #{
-                     convert_to_binary := boolean(),
-                     use_strict := boolean()
+                     convert_to_binary => boolean(),
+                     use_strict => boolean()
                     }.
 
 
