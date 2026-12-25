@@ -1,4 +1,8 @@
 %% Method, Module, Function-record
+-doc """
+Tree options. Only `use_strict` is read by `routing_tree:new/1`; it
+defaults to `false`.
+""".
 -type options() :: #{
                      convert_to_binary := boolean(),
                      use_strict := boolean()
@@ -29,6 +33,8 @@
                                }
                    }).
 
+-doc "A routing tree per host, as returned by `routing_tree:new/0` and `routing_tree:insert/5`.".
 -type host_tree() :: #host_tree{}.
+-doc "The route nodes stored for one host.".
 -type routing_tree() :: #routing_tree{}.
 -export_type([options/0, host_tree/0, routing_tree/0]).
